@@ -28,6 +28,7 @@ from src.google_slides_templates import GoogleSlidesTemplateRegistry
 from src.google_workspace import GoogleWorkspaceClient, GoogleWorkspaceConfig
 from src.monthly_google_slides_builder import build_wendy_wu_monthly_slides_payload
 from src.monthly_google_slides_builder import _send_batch_updates
+from src.monthly_google_slides_builder import WWT_UK_MONTHLY_TEMPLATE_MANIFEST
 from src.automated_sources import (
     generate_wightlink_plan_sheet_csv,
     write_source_generation_manifest,
@@ -555,9 +556,13 @@ class WendyWuMonthlyNativeSlidesTests(unittest.TestCase):
                 presentation=_fake_wendy_wu_monthly_presentation()
             )
 
+            # This test covers the v1 template; WWT UK now defaults to v2 (see test_monthly_v2.py).
             with patch(
                 "src.monthly_google_slides_builder.detect_latest_complete_month",
                 return_value=MonthInfo(2026, 8),
+            ), patch.dict(
+                "src.monthly_google_slides_builder.WWT_MONTHLY_TEMPLATE_MANIFESTS",
+                {"wendy_wu": WWT_UK_MONTHLY_TEMPLATE_MANIFEST},
             ):
                 result = generate_native_google_slides(
                     client_id="wendy_wu",
@@ -701,9 +706,13 @@ class WendyWuMonthlyNativeSlidesTests(unittest.TestCase):
                 presentation=_fake_wendy_wu_monthly_presentation()
             )
 
+            # This test covers the v1 template; WWT UK now defaults to v2 (see test_monthly_v2.py).
             with patch(
                 "src.monthly_google_slides_builder.detect_latest_complete_month",
                 return_value=MonthInfo(2026, 8),
+            ), patch.dict(
+                "src.monthly_google_slides_builder.WWT_MONTHLY_TEMPLATE_MANIFESTS",
+                {"wendy_wu": WWT_UK_MONTHLY_TEMPLATE_MANIFEST},
             ):
                 result = generate_native_google_slides(
                     client_id="wendy_wu_australia",

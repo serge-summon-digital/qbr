@@ -24,7 +24,9 @@ DEFAULT_TEMPLATE_IDS = {
     "GOOGLE_SLIDES_TEMPLATE_WIGHTLINK_QBR": "1BFtXTYytY_jmQrTgw1FZLQdxTSDH1nFtPEmOWFfF5lE",
     "GOOGLE_SLIDES_TEMPLATE_WIGHTLINK_MONTHLY": "1wCKSgsdRWavQ3Sg-P6ddaApplLDfA7wZP_MT3Fj4mb4",
     "GOOGLE_SLIDES_TEMPLATE_WWT_UK_QBR": "13cI-i7SN2Wg9VENZBHRmOBxxqGnqCqISHWgGadE3qBI",
-    "GOOGLE_SLIDES_TEMPLATE_WWT_UK_MONTHLY": "1864ehY6EwTpneAnh0sTe9xtL6A7bWtLlmTMwqidsX2Q",
+    # v2 Summon design (docs/google_slides_templates/wendy_wu_uk_monthly_v2_template.json).
+    # v1 template: 1864ehY6EwTpneAnh0sTe9xtL6A7bWtLlmTMwqidsX2Q
+    "GOOGLE_SLIDES_TEMPLATE_WWT_UK_MONTHLY": "16GYzM8VaxN_h5bHehC6STQrHO8ThPXIE6ZANYMFlj_w",
     "GOOGLE_SLIDES_TEMPLATE_OLYMPIC_QBR": "1UOIK998aUkBa0jr3qGysOcY_8m8Vo0J1NfR6uF07acM",
     "GOOGLE_SLIDES_TEMPLATE_OLYMPIC_MONTHLY": "1laLtT2MLrpDNjL63JU23OC0L6v3IvVTl3vt8yLxjZZo",
 }
@@ -52,9 +54,9 @@ TEMPLATE_REGISTRY: dict[tuple[str, str], dict[str, str]] = {
         "env_key": "GOOGLE_SLIDES_TEMPLATE_WWT_UK_MONTHLY",
         "required_roles": (
             "cover",
+            "big_number",
             "section_divider",
             "monthly_summary",
-            "monthly_cpl_cvr_chart",
             "monthly_leads_yoy_chart",
             "monthly_revenue_yoy_chart",
         ),

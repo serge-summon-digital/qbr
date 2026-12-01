@@ -24,6 +24,12 @@ from .google_workspace import (
     GoogleWorkspaceConfig,
 )
 from .metrics import format_summary_table, prepare_report_data, validate_report_data
+from .monthly_google_slides_v2 import (
+    build_v2_requests,
+    global_replacements as v2_global_replacements,
+    is_v2_manifest,
+    section_replacements as v2_section_replacements,
+)
 from .narrative_generator import generate_overall_bullets, generate_scope_bullets
 
 
@@ -35,6 +41,12 @@ WWT_UK_MONTHLY_TEMPLATE_MANIFEST = (
     / "google_slides_templates"
     / "wendy_wu_uk_monthly_test_template.json"
 )
+WWT_UK_MONTHLY_V2_TEMPLATE_MANIFEST = (
+    PROJECT_ROOT
+    / "docs"
+    / "google_slides_templates"
+    / "wendy_wu_uk_monthly_v2_template.json"
+)
 WWT_AUS_MONTHLY_TEMPLATE_MANIFEST = (
     PROJECT_ROOT
     / "docs"
@@ -42,7 +54,7 @@ WWT_AUS_MONTHLY_TEMPLATE_MANIFEST = (
     / "wendy_wu_australia_monthly_test_template.json"
 )
 WWT_MONTHLY_TEMPLATE_MANIFESTS = {
-    "wendy_wu": WWT_UK_MONTHLY_TEMPLATE_MANIFEST,
+    "wendy_wu": WWT_UK_MONTHLY_V2_TEMPLATE_MANIFEST,
     "wendy_wu_australia": WWT_AUS_MONTHLY_TEMPLATE_MANIFEST,
 }
 BATCH_UPDATE_CHUNK_SIZE = 400
@@ -164,31 +176,20 @@ def generate_wendy_wu_monthly_google_slides(
             client, str(workspace_config.asset_folder_id)
         )
 
-        requests_body: list[dict[str, Any]] = []
-        requests_body.extend(_build_central_asia_label_requests(presentation))
-        requests_body.extend(
-            _build_scalar_replacement_requests(payload["replacements"])
-        )
-        table_dimensions = _table_dimensions_by_id(presentation)
-        table_cell_text = _table_cell_text_by_id(presentation)
-        table_geometry = _summary_table_exemplar_geometry(
-            presentation, payload["sections"]
-        )
-        requests_body.extend(
-            _build_summary_table_requests(
-                payload["sections"],
-                table_dimensions,
-                table_cell_text,
-                presentation,
-                table_geometry,
-            )
-        )
         uploaded_assets = _upload_chart_assets(asset_store, payload["sections"])
-        requests_body.extend(
-            _build_monthly_chart_requests(
-                payload["sections"], uploaded_assets, presentation
+        if payload.get("template_version") == 2:
+            requests_body = build_v2_requests(
+                template_manifest=template_manifest,
+                sections=payload["sections"],
+                replacements=payload["replacements"],
+                presentation=presentation,
+                uploaded_assets=uploaded_assets,
+                include_revenue=bool(payload.get("include_revenue")),
             )
-        )
+        else:
+            requests_body = _build_v1_requests(
+                payload, presentation, uploaded_assets
+            )
 
         batch_update_request_count = len(requests_body)
         _send_batch_updates(client, copied_id, requests_body)
@@ -242,6 +243,31 @@ def generate_wendy_wu_monthly_google_slides(
         warnings=warnings,
         output_sharing=output_sharing,
     )
+
+
+def _build_v1_requests(
+    payload: dict[str, Any],
+    presentation: dict[str, Any],
+    uploaded_assets: dict[tuple[str, str], str],
+) -> list[dict[str, Any]]:
+    requests_body: list[dict[str, Any]] = []
+    requests_body.extend(_build_central_asia_label_requests(presentation))
+    requests_body.extend(_build_scalar_replacement_requests(payload["replacements"]))
+    requests_body.extend(
+        _build_summary_table_requests(
+            payload["sections"],
+            _table_dimensions_by_id(presentation),
+            _table_cell_text_by_id(presentation),
+            presentation,
+            _summary_table_exemplar_geometry(presentation, payload["sections"]),
+        )
+    )
+    requests_body.extend(
+        _build_monthly_chart_requests(
+            payload["sections"], uploaded_assets, presentation
+        )
+    )
+    return requests_body
 
 
 def build_wendy_wu_monthly_slides_payload(
@@ -347,7 +373,33 @@ def build_wendy_wu_monthly_slides_payload(
             continue
         replacements.update(_section_replacements(section))
 
+    template_version = 2 if is_v2_manifest(manifest) else 1
+    if template_version == 2:
+        replacements.update(
+            v2_global_replacements(
+                client_name=replacements["{{CLIENT_NAME}}"],
+                month=month,
+                overall=report.get("overall"),
+            )
+        )
+        manifest_by_key = {str(item["key"]): item for item in _monthly_sections(manifest)}
+        for section in sections:
+            if section.get("missing"):
+                continue
+            # v2 decks have no CPL/CVR chart slide.
+            section["charts"].pop("cpl_cvr", None)
+            replacements.update(
+                v2_section_replacements(
+                    section_manifest=manifest_by_key[str(section["key"])],
+                    scope=section["scope"],
+                    month=month,
+                    include_revenue=bool(report["include_revenue"]),
+                )
+            )
+
     return {
+        "template_version": template_version,
+        "include_revenue": bool(report["include_revenue"]),
         "period": {
             "label": month.label,
             "subtitle": _monthly_period_subtitle(month),

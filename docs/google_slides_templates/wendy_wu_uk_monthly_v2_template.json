@@ -1,0 +1,306 @@
+{
+  "schema_version": "2.0",
+  "created_at": "2026-12-01",
+  "template_name": "WWT UK Monthly Template v2 (Summon design) - tokenized",
+  "source_presentation_id": "1BNME3aY1XpjvP7OADpC3mNtnaztG6QERsmjd_S7e4YE",
+  "source_presentation_name": "Wendy Wu Tours Oct 2026 Monthly Report",
+  "design_guide_presentation_id": "1swxiuu8phzBmYCmOGH0nFcOrTY5HM8DWW8plwjZco0o",
+  "template_presentation_id": "16GYzM8VaxN_h5bHehC6STQrHO8ThPXIE6ZANYMFlj_w",
+  "template_url": "https://docs.google.com/presentation/d/16GYzM8VaxN_h5bHehC6STQrHO8ThPXIE6ZANYMFlj_w/edit",
+  "drive_folder_id": "1G74ZCk1XHct46n7VoXEYhgeioDXaRTTR",
+  "client_id": "wendy_wu",
+  "client_name": "Wendy Wu Tours UK",
+  "report_mode": "monthly",
+  "status": "live",
+  "global_placeholders": {
+    "{{CLIENT_NAME}}": "Visible client name, e.g. Wendy Wu Tours.",
+    "{{CLIENT_NAME_UPPER}}": "Client name in capitals for the big-number label.",
+    "{{REPORT_PERIOD_SUBTITLE}}": "e.g. October 2026 (YTD January to October). Cover appends ' · Prepared by Summon'.",
+    "{{MONTH_LONG_UPPER}}": "e.g. OCTOBER 2026.",
+    "{{HEADLINE_VALUE}}": "Big red number on slide 2, e.g. +24.2% (overall leads YoY).",
+    "{{HEADLINE_TEXT}}": "e.g. Sales leads (1,890) compared with October 2025, and up 33% year to date.",
+    "{{SLIDE_NUMBER}}": "Static page number on every content slide. Replace per slide with replaceAllText + pageObjectIds AFTER deleting unused slides, so numbering stays sequential."
+  },
+  "section_placeholders": {
+    "summary_title": "{{PREFIX_TITLE}}",
+    "kpi_values": [
+      "{{PREFIX_LEADS}}",
+      "{{PREFIX_SPEND}}",
+      "{{PREFIX_CPL}}",
+      "{{PREFIX_CVR}}",
+      "{{PREFIX_CLICKS}}",
+      "{{PREFIX_CTR}}",
+      "{{PREFIX_REVENUE}}"
+    ],
+    "kpi_deltas": "Each card has 'MoM: {{PREFIX_<KPI>_MOM}}' and 'YoY: {{PREFIX_<KPI>_YOY}}' on two lines; Revenue now uses _MOM/_YOY instead of the old {{PREFIX_REVENUE_STATUS}}.",
+    "chart_titles": [
+      "{{PREFIX_LEADS_YOY_TITLE}}",
+      "{{PREFIX_REVENUE_YOY_TITLE}}"
+    ],
+    "campaign_mix_cells": [
+      "{{PREFIX_MIX_GENERIC_YOY}}",
+      "{{PREFIX_MIX_PMAX_YOY}}",
+      "{{PREFIX_MIX_DG_YOY}}",
+      "{{PREFIX_MIX_TOTAL_YOY}}"
+    ]
+  },
+  "generation_rules": {
+    "data_source": "monthly reports use API-generated performance data only",
+    "titles": "Summary and chart titles are findings, not topics (design guide rule 2): what happened, with the number and the comparison.",
+    "kpi_cards": "Selected month only, with MoM and YoY. The LEADS card is the one highlighted card (Blush fill, red value).",
+    "tables": "12x10 YTD table (Jan-Dec rows + Total, padded/trimmed to the selected month). Body cells still hold Oct 2026 example values and must be overwritten by table object ID. The selected month's row gets the Blush fill (#FCE4E2) and bold text; in the source it is row 11 (Oct) and must move with the month.",
+    "campaign_mix_panel": "Destination sections only (not Other): YoY change in leads by campaign type for the selected month. 'New' when prior year is zero, '-' when both are zero.",
+    "charts": "Charts are existing images; replace with replaceImage on the *_image_id objects (no text placeholders).",
+    "missing_sections": "Delete the section's slides rather than filling n/a, then renumber {{SLIDE_NUMBER}}.",
+    "spend_delta_style": "Spend MoM and YoY text stays neutral grey."
+  },
+  "sections": [
+    {
+      "key": "cover",
+      "slides": [
+        {
+          "number": 1,
+          "slide_id": "p1",
+          "role": "cover",
+          "placeholders": [
+            "{{CLIENT_NAME}}",
+            "{{REPORT_PERIOD_SUBTITLE}}"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "headline",
+      "slides": [
+        {
+          "number": 2,
+          "slide_id": "p2",
+          "role": "big_number",
+          "placeholders": [
+            "{{CLIENT_NAME_UPPER}}",
+            "{{MONTH_LONG_UPPER}}",
+            "{{HEADLINE_VALUE}}",
+            "{{HEADLINE_TEXT}}",
+            "{{SLIDE_NUMBER}}"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "channel_divider",
+      "slides": [
+        {
+          "number": 3,
+          "slide_id": "p3",
+          "role": "section_divider",
+          "static_text": "01 Channel performance"
+        }
+      ]
+    },
+    {
+      "key": "overall",
+      "label": "Overall",
+      "group": "channel",
+      "prefix": "ALL",
+      "summary_slide_id": "p4",
+      "summary_table_id": "p4_i86",
+      "title_id": "p4_i2",
+      "leads_yoy_slide_id": "p5",
+      "leads_yoy_image_id": "p5_i105",
+      "leads_yoy_title_id": "p5_i2",
+      "revenue_yoy_slide_id": "p6",
+      "revenue_yoy_image_id": "p6_i117",
+      "revenue_yoy_title_id": "p6_i2",
+      "highlight_card_value_id": "p4_i58"
+    },
+    {
+      "key": "brand",
+      "label": "Brand",
+      "group": "channel",
+      "prefix": "BRAND",
+      "summary_slide_id": "p7",
+      "summary_table_id": "p7_i158",
+      "title_id": "p7_i2",
+      "leads_yoy_slide_id": "p8",
+      "leads_yoy_image_id": "p8_i177",
+      "leads_yoy_title_id": "p8_i2",
+      "revenue_yoy_slide_id": "p9",
+      "revenue_yoy_image_id": "p9_i189",
+      "revenue_yoy_title_id": "p9_i2",
+      "highlight_card_value_id": "p7_i130"
+    },
+    {
+      "key": "generic",
+      "label": "Generic",
+      "group": "channel",
+      "prefix": "GEN",
+      "summary_slide_id": "p10",
+      "summary_table_id": "p10_i230",
+      "title_id": "p10_i2",
+      "leads_yoy_slide_id": "p11",
+      "leads_yoy_image_id": "p11_i249",
+      "leads_yoy_title_id": "p11_i2",
+      "revenue_yoy_slide_id": "p12",
+      "revenue_yoy_image_id": "p12_i261",
+      "revenue_yoy_title_id": "p12_i2",
+      "highlight_card_value_id": "p10_i202"
+    },
+    {
+      "key": "performance_max",
+      "label": "Performance Max",
+      "group": "channel",
+      "prefix": "PMAX",
+      "summary_slide_id": "p13",
+      "summary_table_id": "p13_i302",
+      "title_id": "p13_i2",
+      "leads_yoy_slide_id": "p14",
+      "leads_yoy_image_id": "p14_i321",
+      "leads_yoy_title_id": "p14_i2",
+      "revenue_yoy_slide_id": "p15",
+      "revenue_yoy_image_id": "p15_i333",
+      "revenue_yoy_title_id": "p15_i2",
+      "highlight_card_value_id": "p13_i274"
+    },
+    {
+      "key": "demand_gen",
+      "label": "Demand Gen",
+      "group": "channel",
+      "prefix": "DG",
+      "summary_slide_id": "p16",
+      "summary_table_id": "p16_i374",
+      "title_id": "p16_i2",
+      "leads_yoy_slide_id": "p17",
+      "leads_yoy_image_id": "p17_i393",
+      "leads_yoy_title_id": "p17_i2",
+      "revenue_yoy_slide_id": "p18",
+      "revenue_yoy_image_id": "p18_i405",
+      "revenue_yoy_title_id": "p18_i2",
+      "highlight_card_value_id": "p16_i346"
+    },
+    {
+      "key": "destination_divider",
+      "slides": [
+        {
+          "number": 19,
+          "slide_id": "p19",
+          "role": "section_divider",
+          "static_text": "02 Destination performance"
+        }
+      ]
+    },
+    {
+      "key": "china",
+      "label": "China",
+      "group": "destination",
+      "prefix": "CHINA",
+      "summary_slide_id": "p20",
+      "summary_table_id": "p20_i446",
+      "campaign_mix_table_id": "p20_i7",
+      "title_id": "p20_i2",
+      "leads_yoy_slide_id": "p21",
+      "leads_yoy_image_id": "p21_i465",
+      "leads_yoy_title_id": "p21_i2",
+      "revenue_yoy_slide_id": "p22",
+      "revenue_yoy_image_id": "p22_i477",
+      "revenue_yoy_title_id": "p22_i2",
+      "highlight_card_value_id": "p20_i418"
+    },
+    {
+      "key": "japan",
+      "label": "Japan",
+      "group": "destination",
+      "prefix": "JAPAN",
+      "summary_slide_id": "p23",
+      "summary_table_id": "p23_i518",
+      "campaign_mix_table_id": "p23_i7",
+      "title_id": "p23_i2",
+      "leads_yoy_slide_id": "p24",
+      "leads_yoy_image_id": "p24_i537",
+      "leads_yoy_title_id": "p24_i2",
+      "revenue_yoy_slide_id": "p25",
+      "revenue_yoy_image_id": "p25_i549",
+      "revenue_yoy_title_id": "p25_i2",
+      "highlight_card_value_id": "p23_i490"
+    },
+    {
+      "key": "se_asia",
+      "label": "SE Asia",
+      "group": "destination",
+      "prefix": "SEA",
+      "summary_slide_id": "p26",
+      "summary_table_id": "p26_i590",
+      "campaign_mix_table_id": "p26_i7",
+      "title_id": "p26_i2",
+      "leads_yoy_slide_id": "p27",
+      "leads_yoy_image_id": "p27_i609",
+      "leads_yoy_title_id": "p27_i2",
+      "revenue_yoy_slide_id": "p28",
+      "revenue_yoy_image_id": "p28_i621",
+      "revenue_yoy_title_id": "p28_i2",
+      "highlight_card_value_id": "p26_i562"
+    },
+    {
+      "key": "india",
+      "label": "India",
+      "group": "destination",
+      "prefix": "INDIA",
+      "summary_slide_id": "p29",
+      "summary_table_id": "p29_i662",
+      "campaign_mix_table_id": "p29_i7",
+      "title_id": "p29_i2",
+      "leads_yoy_slide_id": "p30",
+      "leads_yoy_image_id": "p30_i681",
+      "leads_yoy_title_id": "p30_i2",
+      "revenue_yoy_slide_id": "p31",
+      "revenue_yoy_image_id": "p31_i693",
+      "revenue_yoy_title_id": "p31_i2",
+      "highlight_card_value_id": "p29_i634"
+    },
+    {
+      "key": "other",
+      "label": "Other",
+      "group": "destination",
+      "prefix": "OTHER",
+      "summary_slide_id": "p32",
+      "summary_table_id": "p32_i734",
+      "title_id": "p32_i2",
+      "leads_yoy_slide_id": "p33",
+      "leads_yoy_image_id": "p33_i753",
+      "leads_yoy_title_id": "p33_i2",
+      "revenue_yoy_slide_id": "p34",
+      "revenue_yoy_image_id": "p34_i765",
+      "revenue_yoy_title_id": "p34_i2",
+      "highlight_card_value_id": "p32_i706"
+    },
+    {
+      "key": "central_asia",
+      "label": "Central Asia & Mongolia",
+      "group": "destination",
+      "prefix": "CA",
+      "summary_slide_id": "p35",
+      "summary_table_id": "p35_i813",
+      "campaign_mix_table_id": "p35_i7",
+      "title_id": "p35_i2",
+      "leads_yoy_slide_id": "p36",
+      "leads_yoy_image_id": "p36_i825",
+      "leads_yoy_title_id": "p36_i2",
+      "revenue_yoy_slide_id": "ca_rev_yoy",
+      "revenue_yoy_image_id": "ca_rev_yoy_chart",
+      "revenue_yoy_title_id": "ca_rev_yoy_title",
+      "highlight_card_value_id": "p35_i778"
+    }
+  ],
+  "changes_from_v1": [
+    "New slide 2 big-number headline.",
+    "Section dividers: 01 Channel performance, 02 Destination performance.",
+    "CPL/CVR chart slide dropped from every section.",
+    "Revenue gets its own KPI card with MoM/YoY.",
+    "Finding-style titles on summary and chart slides.",
+    "Leads-by-campaign-type YoY panel on destination summaries (China, Japan, SE Asia, India, Central Asia).",
+    "Central Asia revenue YoY slide added (ca_rev_yoy) - the Oct source deck had none; it currently shows the leads chart image as a stand-in."
+  ],
+  "known_limitations": [
+    "Summary table body cells and chart images contain Oct 2026 example data until the generator overwrites them.",
+    "Long token names wrap in the KPI cards in the template preview; real values fit."
+  ]
+}

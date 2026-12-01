@@ -131,6 +131,9 @@ def prepare_report_data(
                 previous_df=previous_subset,
             )
             report["dest_mix"][destination] = build_mix_table(trend_subset, include_revenue)
+            _attach_month_campaign_mix(
+                report["destinations"][destination], current_subset, prior_subset, quarter, include_revenue
+            )
             _validate_subset_not_global(
                 subset_name=f"destination:{destination}",
                 subset_df=current_subset,
@@ -414,6 +417,7 @@ def _build_destination_scopes(
             include_revenue,
             prior_df=prior_subset if not isinstance(quarter, MonthInfo) else None,
         )
+        _attach_month_campaign_mix(destinations[destination], current_subset, prior_subset, quarter, include_revenue)
         available_destinations.append(destination)
         _validate_subset_not_global(
             subset_name=f"destination:{destination}",
@@ -480,6 +484,7 @@ def _build_destination_scopes(
             include_revenue,
             prior_df=other_prior if not isinstance(quarter, MonthInfo) else None,
         )
+        _attach_month_campaign_mix(destinations[other_label], other_current, other_prior, quarter, include_revenue)
         available_destinations.append(other_label)
         _validate_subset_not_global(
             subset_name=f"destination:{other_label}",
@@ -494,6 +499,29 @@ def _build_destination_scopes(
         "destinations": destinations,
         "dest_mix": dest_mix,
         "excluded_total": aggregate_totals(excluded_current, include_revenue),
+    }
+
+
+def _attach_month_campaign_mix(
+    scope: Dict[str, Any],
+    current_df: pd.DataFrame,
+    prior_df: pd.DataFrame,
+    quarter: QuarterInfo | MonthInfo,
+    include_revenue: bool,
+) -> None:
+    """Monthly reports: selected-month leads by campaign type, this year and same month last year."""
+    if not isinstance(quarter, MonthInfo):
+        return
+
+    def _leads_by_type(df: pd.DataFrame) -> Dict[str, float]:
+        if df.empty:
+            return {}
+        grouped = df.groupby("campaign_type")["sales_leads"].sum()
+        return {str(key): float(value) for key, value in grouped.items()}
+
+    scope["campaign_leads_month"] = {
+        "current": _leads_by_type(current_df),
+        "prior": _leads_by_type(prior_df),
     }
 
 
