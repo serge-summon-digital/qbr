@@ -286,3 +286,21 @@ class WendyWuMonthlyV2SlidesTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_summon_yoy_charts_render(tmp_path):
+    import pandas as pd
+
+    from src.chart_builder import ChartBuilder
+
+    monthly = pd.DataFrame(
+        {"Month": ["Jan", "Feb", "Total"], "Sales Leads": [10, 0, 10], "Revenue": [5000.0, 0.0, 5000.0]}
+    )
+    prior = pd.DataFrame(
+        {"Month": ["Jan", "Feb", "Total"], "Sales Leads": [8, 4, 12], "Revenue": [0.0, 2500.0, 2500.0]}
+    )
+    charts = ChartBuilder(tmp_path).build_monthly_v2_charts(
+        "overall", monthly, prior, True, year=2026, source="Source: GA4, January to February 2026 compared with 2025"
+    )
+    assert set(charts) == {"leads_yoy", "revenue_yoy"}
+    assert all(path.exists() and path.stat().st_size > 0 for path in charts.values())

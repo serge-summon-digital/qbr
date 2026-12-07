@@ -10,7 +10,45 @@ import pandas as pd
 
 matplotlib.use("Agg", force=True)
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 from matplotlib.ticker import FuncFormatter
+
+# Summon presentation design guide (chart rules: one red bar, the rest grey, label
+# bars directly, no legend, no gridlines or value axis, source line under the chart).
+SUMMON_RED = "#D10A11"
+SUMMON_INK = "#1D1D1B"
+SUMMON_STONE = "#7A756F"
+SUMMON_CURRENT_GREY = "#9C978F"  # this year's bars that aren't the point
+SUMMON_CHART_GREY = "#C9C5BF"  # last year's bars
+SUMMON_AXIS_LINE = "#E4E0DB"
+_FONT_DIRS = (
+    Path.home() / "Library" / "Fonts",
+    Path("/Library/Fonts"),
+    Path("/usr/share/fonts"),
+    Path("/usr/local/share/fonts"),
+)
+_summon_font: str | None = None
+
+
+def summon_chart_font() -> str:
+    """Inter if it is installed (or in CHART_FONT_DIR), otherwise matplotlib's default sans."""
+    global _summon_font
+    if _summon_font is not None:
+        return _summon_font
+    dirs = list(_FONT_DIRS)
+    if os.environ.get("CHART_FONT_DIR"):
+        dirs.insert(0, Path(os.environ["CHART_FONT_DIR"]))
+    for directory in dirs:
+        if not directory.is_dir():
+            continue
+        for font_path in directory.rglob("Inter-*.ttf"):
+            try:
+                font_manager.fontManager.addfont(str(font_path))
+            except (OSError, RuntimeError):
+                continue
+    names = {font.name for font in font_manager.fontManager.ttflist}
+    _summon_font = "Inter" if "Inter" in names else "DejaVu Sans"
+    return _summon_font
 
 
 class ChartBuilder:
@@ -66,6 +104,145 @@ class ChartBuilder:
                 value_format="currency",
             )
         return charts
+
+    def build_monthly_v2_charts(
+        self,
+        scope_key: str,
+        monthly_table: pd.DataFrame,
+        prior_monthly_table: pd.DataFrame | None,
+        include_revenue: bool,
+        *,
+        year: int,
+        source: str,
+    ) -> Dict[str, Path]:
+        """Leads / revenue YoY bar charts in the Summon design-guide style (v2 monthly deck)."""
+        charts = {
+            "leads_yoy": self._plot_summon_yoy(
+                scope_key, monthly_table, prior_monthly_table,
+                metric_col="Sales Leads", suffix="leads_yoy", currency=False,
+                year=year, source=source,
+            )
+        }
+        if include_revenue:
+            charts["revenue_yoy"] = self._plot_summon_yoy(
+                scope_key, monthly_table, prior_monthly_table,
+                metric_col="Revenue", suffix="revenue_yoy", currency=True,
+                year=year, source=source,
+            )
+        return charts
+
+    def _plot_summon_yoy(
+        self,
+        scope_key: str,
+        monthly_table: pd.DataFrame,
+        prior_monthly_table: pd.DataFrame | None,
+        *,
+        metric_col: str,
+        suffix: str,
+        currency: bool,
+        year: int,
+        source: str,
+    ) -> Path:
+        out_path = self.charts_dir / f"{scope_key}_{suffix}.png"
+        current_df = (
+            monthly_table[monthly_table["Month"] != "Total"]
+            if metric_col in monthly_table.columns
+            else pd.DataFrame()
+        )
+        if current_df.empty:
+            return self._plot_empty_state(out_path, f"No {metric_col.lower()} data")
+
+        months = current_df["Month"].tolist()
+        current = pd.to_numeric(current_df[metric_col], errors="coerce").fillna(0).tolist()
+        prior = [0.0] * len(months)
+        if (
+            prior_monthly_table is not None
+            and not prior_monthly_table.empty
+            and metric_col in prior_monthly_table.columns
+        ):
+            prior_series = (
+                prior_monthly_table[prior_monthly_table["Month"] != "Total"]
+                .set_index("Month")[metric_col]
+                .reindex(months)
+            )
+            prior = pd.to_numeric(prior_series, errors="coerce").fillna(0).tolist()
+
+        def fmt(value: float) -> str:
+            if not value:
+                return ""
+            if currency:
+                if abs(value) >= 1_000_000:
+                    return f"£{value / 1_000_000:.1f}m"
+                if abs(value) >= 1_000:
+                    return f"£{value / 1_000:.0f}k"
+                return f"£{value:,.0f}"
+            return f"{int(round(value)):,}"
+
+        font = summon_chart_font()
+        with plt.rc_context({"font.family": font}):
+            fig, ax = plt.subplots(figsize=(6.83, 3.42))  # the template's image slot, so pt sizes are true
+            x = list(range(len(months)))
+            width = 0.42
+            latest = len(months) - 1
+            current_colors = [SUMMON_RED if i == latest else SUMMON_CURRENT_GREY for i in x]
+            current_bars = ax.bar([i - width / 2 for i in x], current, width=width, color=current_colors, zorder=2)
+            prior_bars = ax.bar([i + width / 2 for i in x], prior, width=width, color=SUMMON_CHART_GREY, zorder=2)
+
+            max_value = max([*current, *prior, 0]) or 1
+            ax.set_ylim(0, max_value * 1.22)
+            label_size = 9 if len(months) <= 10 else 8
+            # This year's values sit above the bars; last year's sit inside the top of
+            # their (lighter) bars so neighbouring labels don't collide.
+            inside_min = max_value * 0.1
+            prior_inside = [value >= inside_min for value in prior]
+            for index, bar in enumerate(current_bars):
+                ax.annotate(
+                    fmt(current[index]),
+                    xy=(bar.get_x() + bar.get_width() / 2, bar.get_height()),
+                    xytext=(0, 3), textcoords="offset points", ha="center", va="bottom",
+                    fontsize=label_size, color=SUMMON_RED if index == latest else SUMMON_INK,
+                    fontweight="bold" if index == latest else "normal",
+                )
+            for index, bar in enumerate(prior_bars):
+                inside = prior_inside[index]
+                ax.annotate(
+                    fmt(prior[index]),
+                    xy=(bar.get_x() + bar.get_width() / 2, bar.get_height()),
+                    xytext=(0, -4 if inside else 3), textcoords="offset points", ha="center",
+                    va="top" if inside else "bottom",
+                    fontsize=label_size - 1.5, color="#5E5953",
+                )
+
+            # Name the two series directly over the first pair of bars instead of a legend.
+            first_current = current_bars[0]
+            ax.annotate(
+                str(year), xy=(first_current.get_x() + width / 2, current[0]),
+                xytext=(0, 14 if current[0] else 3), textcoords="offset points",
+                ha="center", va="bottom", fontsize=label_size - 1, fontweight="bold", color=SUMMON_STONE,
+            )
+            first_prior = prior_bars[0]
+            ax.annotate(
+                str(year - 1), xy=(first_prior.get_x() + width / 2, prior[0]),
+                xytext=(0, 3 if prior_inside[0] else 14 if prior[0] else 3), textcoords="offset points",
+                ha="center", va="bottom", fontsize=label_size - 1, fontweight="bold", color=SUMMON_STONE,
+            )
+
+            ax.set_xticks(x, months)
+            ax.tick_params(axis="x", length=0, labelsize=10, colors=SUMMON_STONE, pad=4)
+            ax.get_xticklabels()[latest].set_color(SUMMON_INK)
+            ax.get_xticklabels()[latest].set_fontweight("bold")
+            ax.yaxis.set_visible(False)
+            ax.grid(False)
+            for side in ("top", "right", "left"):
+                ax.spines[side].set_visible(False)
+            ax.spines["bottom"].set_color(SUMMON_AXIS_LINE)
+            ax.set_xlim(-0.6, len(months) - 0.4)
+
+            fig.text(0.012, 0.015, source, ha="left", va="bottom", fontsize=9, color=SUMMON_STONE)
+            fig.subplots_adjust(left=0.01, right=0.99, top=0.97, bottom=0.17)
+            fig.savefig(out_path, dpi=300, facecolor="white")
+            plt.close(fig)
+        return out_path
 
     def build_mix_charts(self, scope_key: str, mix_df: pd.DataFrame) -> Dict[str, Path]:
         cost_path = self._plot_mix_pie(scope_key, mix_df, value_col="Cost", suffix="cost_share")

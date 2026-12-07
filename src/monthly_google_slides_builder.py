@@ -331,12 +331,22 @@ def build_wendy_wu_monthly_slides_payload(
             )
             continue
         scope_key = _chart_scope_key(section["key"])
-        charts = chart_builder.build_monthly_scope_trend_charts(
-            scope_key,
-            scope["monthly"],
-            scope.get("prior_monthly"),
-            bool(report["include_revenue"]),
-        )
+        if is_v2_manifest(manifest):
+            charts = chart_builder.build_monthly_v2_charts(
+                scope_key,
+                scope["monthly"],
+                scope.get("prior_monthly"),
+                bool(report["include_revenue"]),
+                year=month.start.year,
+                source=_v2_chart_source(month),
+            )
+        else:
+            charts = chart_builder.build_monthly_scope_trend_charts(
+                scope_key,
+                scope["monthly"],
+                scope.get("prior_monthly"),
+                bool(report["include_revenue"]),
+            )
         sections.append(
             {
                 "key": section["key"],
@@ -1209,6 +1219,13 @@ def _chart_scope_key(section_key: str) -> str:
 
 def _slug(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", value.lower()).strip("_")
+
+
+def _v2_chart_source(month: MonthInfo) -> str:
+    year = month.start.year
+    end = month.start.strftime("%B")
+    span = "January" if end == "January" else f"January to {end}"
+    return f"Source: GA4, {span} {year} compared with {year - 1}"
 
 
 def _monthly_period_subtitle(month: MonthInfo) -> str:
